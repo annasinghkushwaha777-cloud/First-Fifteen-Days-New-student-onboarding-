@@ -1,0 +1,12 @@
+export { OnboardingPage } from './pages/OnboardingPage';
+export { ProgressHeader } from './components/ProgressHeader';
+export { MilestoneStepper } from './components/MilestoneStepper';
+export { TaskCard } from './components/TaskCard';
+export { TaskExecutionDrawer } from './components/TaskExecutionDrawer';
+export { DocumentUploader } from './components/DocumentUploader';
+export { CompletionModal } from './components/CompletionModal';
+export { useOnboardingProgress } from './hooks/useOnboardingProgress';
+export { useCompleteTask } from './hooks/useCompleteTask';
+export { useDocumentUpload } from './hooks/useDocumentUpload';
+export { useOnboardingStore } from './store/useOnboardingStore';
+export type * from './types/onboarding.types';
