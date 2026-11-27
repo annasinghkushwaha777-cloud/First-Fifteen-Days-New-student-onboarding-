@@ -10,6 +10,7 @@ import {
 } from 'react-router-dom';
 import { CheckCircle2, GraduationCap, RotateCcw } from 'lucide-react';
 import {
+  AdvisorReviewPage,
   OnboardingPage,
   useOnboardingProgress,
   type StudentUser,
@@ -153,6 +154,7 @@ function AppRoutes() {
           </OnboardingGuard>
         }
       />
+      <Route path="/admin/review" element={<AdvisorReviewPage />} />
       <Route
         path="*"
         element={<Navigate to="/onboarding/first-fifteen-days" replace />}

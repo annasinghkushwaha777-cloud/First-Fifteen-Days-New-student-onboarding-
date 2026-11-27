@@ -247,4 +247,43 @@ export class DocumentStorageService {
       onboardingCompleted,
     };
   }
+
+  listDocumentsForReviewer(reviewerId: string, role: 'ADVISOR' | 'ADMIN') {
+    return this.repo
+      .listAllDocuments()
+      .filter((doc) => {
+        if (role === 'ADMIN') return true;
+        const onboarding = this.repo.findOnboardingByStudentId(doc.studentId);
+        return onboarding?.advisorId === reviewerId;
+      })
+      .map(({ buffer: _buf, ...meta }) => ({
+        ...meta,
+        hasFileBytes: Boolean(_buf),
+        downloadUrl: `/api/v1/students/${meta.studentId}/onboarding/documents/${meta.id}/download`,
+      }));
+  }
+
+  getDocumentFile(
+    documentId: string,
+    requesterId: string,
+    requesterRole: 'STUDENT' | 'ADVISOR' | 'ADMIN'
+  ): OnboardingDocumentRecord {
+    const doc = this.repo.findDocumentById(documentId);
+    if (!doc) {
+      throw new DomainRuleError(404, 'DOCUMENT_NOT_FOUND', 'Document not found.');
+    }
+
+    if (requesterRole === 'STUDENT' && doc.studentId !== requesterId) {
+      throw new DomainRuleError(403, 'FORBIDDEN', 'Access denied.');
+    }
+
+    if (requesterRole === 'ADVISOR') {
+      const onboarding = this.repo.findOnboardingByStudentId(doc.studentId);
+      if (onboarding?.advisorId !== requesterId) {
+        throw new DomainRuleError(403, 'FORBIDDEN', 'Access denied.');
+      }
+    }
+
+    return doc;
+  }
 }

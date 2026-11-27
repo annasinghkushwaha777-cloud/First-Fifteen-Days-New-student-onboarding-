@@ -4,9 +4,10 @@ import {
   GraduationCap,
   HelpCircle,
   RotateCcw,
+  ShieldCheck,
   UserCircle2,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { CompletionModal } from '../components/CompletionModal';
 import { MilestoneStepper } from '../components/MilestoneStepper';
 import { ProgressHeader } from '../components/ProgressHeader';
@@ -105,6 +106,13 @@ export function OnboardingPage({
           </div>
 
           <div className="flex items-center gap-3">
+            <Link
+              to="/admin/review"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              <span>Advisor Review</span>
+            </Link>
             {data && (
               <a
                 href={data.advisorContact.bookingUrl}

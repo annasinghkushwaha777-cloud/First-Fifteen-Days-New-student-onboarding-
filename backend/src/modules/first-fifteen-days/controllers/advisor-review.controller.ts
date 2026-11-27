@@ -16,6 +16,18 @@ export class AdvisorReviewController {
     private readonly progressService: OnboardingProgressService
   ) {}
 
+  listDocuments = (req: Request, res: Response): void => {
+    try {
+      const docs = this.documentService.listDocumentsForReviewer(
+        req.user!.sub,
+        req.user!.role as 'ADVISOR' | 'ADMIN'
+      );
+      res.status(200).json({ documents: docs });
+    } catch (err) {
+      this.handleError(err, res);
+    }
+  };
+
   reviewDocument = (req: Request, res: Response): void => {
     const parsed = reviewDocumentSchema.safeParse(req.body);
     if (!parsed.success) {

@@ -177,7 +177,19 @@ export class OnboardingProgressService {
             latestDoc.rejectionReason
               ? { rejectionReason: latestDoc.rejectionReason }
               : {}),
-            ...(tpl.metadata ? { metadata: tpl.metadata } : {}),
+            ...(tpl.metadata || latestDoc
+              ? {
+                  metadata: {
+                    ...tpl.metadata,
+                    ...(latestDoc
+                      ? {
+                          uploadedFileUrl: `/api/v1/students/${studentId}/onboarding/documents/${latestDoc.id}/download`,
+                          uploadedAt: latestDoc.createdAt,
+                        }
+                      : {}),
+                  },
+                }
+              : {}),
           };
         });
 

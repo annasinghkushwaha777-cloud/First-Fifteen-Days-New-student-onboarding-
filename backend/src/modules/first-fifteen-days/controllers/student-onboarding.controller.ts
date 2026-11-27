@@ -91,6 +91,32 @@ export class StudentOnboardingController {
     }
   };
 
+  downloadDocument = (req: Request, res: Response): void => {
+    try {
+      const doc = this.documentService.getDocumentFile(
+        String(req.params.documentId),
+        req.user!.sub,
+        req.user!.role
+      );
+      if (!doc.buffer) {
+        res.status(404).json({
+          status: 404,
+          code: 'FILE_NOT_AVAILABLE',
+          message: 'Seeded placeholder document has no binary file bytes. Upload a file to preview it.',
+        });
+        return;
+      }
+      res.setHeader('Content-Type', doc.mimeType);
+      res.setHeader(
+        'Content-Disposition',
+        `inline; filename="${doc.originalFilename}"`
+      );
+      res.status(200).send(doc.buffer);
+    } catch (err) {
+      this.handleError(err, res);
+    }
+  };
+
   private handleError(err: unknown, res: Response): void {
     if (err instanceof OnboardingNotFoundError) {
       res.status(404).json({

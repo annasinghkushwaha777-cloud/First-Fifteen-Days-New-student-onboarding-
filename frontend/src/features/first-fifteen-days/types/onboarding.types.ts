@@ -103,3 +103,30 @@ export interface StudentUser {
   role: 'STUDENT' | 'ADMIN';
   onboardingCompleted: boolean;
 }
+
+export interface AdminDocumentItem {
+  id: string;
+  studentTaskId: string;
+  studentId: string;
+  documentCategory: DocumentCategory;
+  originalFilename: string;
+  mimeType: 'application/pdf' | 'image/jpeg' | 'image/png';
+  fileSizeBytes: number;
+  reviewStatus: 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED';
+  rejectionReason: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  hasFileBytes: boolean;
+  downloadUrl: string;
+}
+
+export interface ReviewDocumentResponse {
+  documentId: string;
+  taskId: string;
+  reviewStatus: 'APPROVED' | 'REJECTED';
+  taskStatus: TaskStatus;
+  completionPercentage: number;
+  onboardingCompleted: boolean;
+}
+

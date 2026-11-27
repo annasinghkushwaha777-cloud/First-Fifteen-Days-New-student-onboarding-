@@ -41,15 +41,35 @@ export function jwtAuthMiddleware(
 
   const token = authHeader.slice('Bearer '.length).trim();
 
-  // Allow local frontend demo token in non-production environments
-  if (process.env.NODE_ENV !== 'production' && token === 'demo-jwt-token') {
-    req.user = {
-      sub: 'STU-2026-0055',
-      role: 'STUDENT',
-      email: 'aarav.sharma@university.edu',
-    };
-    next();
-    return;
+  // Allow local frontend demo tokens in non-production environments
+  if (process.env.NODE_ENV !== 'production') {
+    if (token === 'demo-jwt-token') {
+      req.user = {
+        sub: 'STU-2026-0055',
+        role: 'STUDENT',
+        email: 'aarav.sharma@university.edu',
+      };
+      next();
+      return;
+    }
+    if (token === 'demo-advisor-token') {
+      req.user = {
+        sub: 'ADV-001',
+        role: 'ADVISOR',
+        email: 'komal.gupta@university.edu',
+      };
+      next();
+      return;
+    }
+    if (token === 'demo-admin-token') {
+      req.user = {
+        sub: 'ADM-001',
+        role: 'ADMIN',
+        email: 'registrar@university.edu',
+      };
+      next();
+      return;
+    }
   }
 
   try {

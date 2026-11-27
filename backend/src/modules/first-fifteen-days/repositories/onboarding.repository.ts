@@ -384,6 +384,12 @@ export class OnboardingRepository {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
+  listAllDocuments(): OnboardingDocumentRecord[] {
+    return Array.from(this.documents.values()).sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt)
+    );
+  }
+
   appendAuditLog(
     entry: Omit<OnboardingAuditLog, 'id' | 'createdAt'>
   ): OnboardingAuditLog {

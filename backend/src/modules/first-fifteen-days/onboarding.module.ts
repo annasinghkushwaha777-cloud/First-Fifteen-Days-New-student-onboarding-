@@ -124,6 +124,21 @@ export function createFirstFifteenDaysModule(): FirstFifteenDaysModule {
     studentController.uploadDocument
   );
 
+  // Download / preview uploaded KYC document
+  router.get(
+    '/students/:studentId/onboarding/documents/:documentId/download',
+    requireRoles('STUDENT', 'ADVISOR', 'ADMIN'),
+    createStudentOwnershipGuard(repo, 'READ'),
+    studentController.downloadDocument
+  );
+
+  // Advisor / Admin list uploaded documents
+  router.get(
+    '/admin/onboarding/documents',
+    requireRoles('ADVISOR', 'ADMIN'),
+    advisorController.listDocuments
+  );
+
   // Advisor / Admin document review
   router.patch(
     '/admin/onboarding/documents/:documentId/review',

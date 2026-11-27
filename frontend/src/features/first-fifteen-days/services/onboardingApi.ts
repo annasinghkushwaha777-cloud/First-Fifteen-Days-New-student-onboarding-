@@ -1,10 +1,12 @@
 import type {
+  AdminDocumentItem,
   ApiError,
   CompleteTaskRequest,
   CompleteTaskResponse,
   DocumentCategory,
   OnboardingMilestone,
   OnboardingProgressData,
+  ReviewDocumentResponse,
   UploadDocumentResponse,
 } from '../types/onboarding.types';
 
@@ -425,5 +427,122 @@ export const onboardingApi = {
       fileUrl,
       uploadedAt,
     };
+  },
+
+  async listReviewDocuments(): Promise<AdminDocumentItem[]> {
+    if (USE_REAL_API) {
+      const res = await fetch(`${API_BASE_URL}/admin/onboarding/documents`, {
+        headers: {
+          Authorization: 'Bearer demo-advisor-token',
+        },
+      });
+      if (!res.ok) {
+        const err = (await res.json()) as ApiError;
+        throw err;
+      }
+      const data = (await res.json()) as { documents: AdminDocumentItem[] };
+      return data.documents;
+    }
+
+    await delay(150);
+    const current = loadMockState('STU-2026-0055');
+    return current.milestones
+      .flatMap((m) => m.tasks)
+      .filter((t) => t.type === 'DOCUMENT_UPLOAD')
+      .map((t) => ({
+        id: `doc_${t.id}`,
+        studentTaskId: t.id,
+        studentId: current.studentId,
+        documentCategory: t.metadata?.documentCategory ?? 'TRANSCRIPT',
+        originalFilename:
+          t.metadata?.uploadedFileUrl?.split('/').pop() ?? 'uploaded_document',
+        mimeType: 'application/pdf' as const,
+        fileSizeBytes: 245120,
+        reviewStatus:
+          t.status === 'COMPLETED'
+            ? ('APPROVED' as const)
+            : t.status === 'REJECTED'
+              ? ('REJECTED' as const)
+              : ('UNDER_REVIEW' as const),
+        rejectionReason: t.rejectionReason ?? null,
+        reviewedBy: null,
+        reviewedAt: null,
+        createdAt: t.metadata?.uploadedAt ?? current.enrollmentDate,
+        hasFileBytes: Boolean(t.metadata?.uploadedFileUrl),
+        downloadUrl: t.metadata?.uploadedFileUrl ?? '',
+      }));
+  },
+
+  async reviewDocument(
+    documentId: string,
+    decision: 'APPROVED' | 'REJECTED',
+    rejectionReason?: string
+  ): Promise<ReviewDocumentResponse> {
+    if (USE_REAL_API) {
+      const res = await fetch(
+        `${API_BASE_URL}/admin/onboarding/documents/${documentId}/review`,
+        {
+          method: 'PATCH',
+          headers: {
+            Authorization: 'Bearer demo-advisor-token',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ decision, rejectionReason }),
+        }
+      );
+      if (!res.ok) {
+        const err = (await res.json()) as ApiError;
+        throw err;
+      }
+      return (await res.json()) as ReviewDocumentResponse;
+    }
+
+    await delay(200);
+    const taskId = documentId.replace(/^doc_/, '');
+    const current = loadMockState('STU-2026-0055');
+    const nextStatus = decision === 'APPROVED' ? 'COMPLETED' : 'REJECTED';
+    const updatedMilestones = syncPhaseUnlockState(
+      current.milestones.map((m) => ({
+        ...m,
+        tasks: m.tasks.map((t) =>
+          t.id === taskId
+            ? {
+                ...t,
+                status: nextStatus,
+                rejectionReason:
+                  decision === 'REJECTED' ? rejectionReason : undefined,
+              }
+            : t
+        ),
+      }))
+    );
+    const completionPercentage = calculateCompletionPercentage(updatedMilestones);
+    saveMockState({
+      ...current,
+      milestones: updatedMilestones,
+      completionPercentage,
+    });
+    return {
+      documentId,
+      taskId,
+      reviewStatus: decision,
+      taskStatus: nextStatus,
+      completionPercentage,
+      onboardingCompleted: completionPercentage === 100,
+    };
+  },
+
+  async fetchDocumentBlobUrl(downloadUrl: string): Promise<string> {
+    const res = await fetch(downloadUrl, {
+      headers: {
+        Authorization: 'Bearer demo-advisor-token',
+      },
+    });
+    if (!res.ok) {
+      const err = (await res.json()) as ApiError;
+      throw err;
+    }
+    const blob = await res.blob();
+    return URL.createObjectURL(blob);
   },
 };

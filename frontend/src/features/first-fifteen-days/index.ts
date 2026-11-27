@@ -1,4 +1,5 @@
 export { OnboardingPage } from './pages/OnboardingPage';
+export { AdvisorReviewPage } from './pages/AdvisorReviewPage';
 export { ProgressHeader } from './components/ProgressHeader';
 export { MilestoneStepper } from './components/MilestoneStepper';
 export { TaskCard } from './components/TaskCard';
