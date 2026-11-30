@@ -14,6 +14,37 @@ const API_BASE_URL = '/api/v1';
 const USE_REAL_API = import.meta.env.VITE_USE_REAL_API === 'true';
 
 const MOCK_STORAGE_KEY = 'ffd_mock_onboarding_state_v1';
+const ADMIN_SESSION_KEY = 'ffd_admin_session_v1';
+
+export interface AdminSession {
+  token: string;
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    role: 'ADMIN' | 'ADVISOR';
+  };
+}
+
+export function getAdminSession(): AdminSession | null {
+  try {
+    const raw = localStorage.getItem(ADMIN_SESSION_KEY);
+    return raw ? (JSON.parse(raw) as AdminSession) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearAdminSession(): void {
+  localStorage.removeItem(ADMIN_SESSION_KEY);
+}
+
+function getAdminAuthHeaders(): HeadersInit {
+  const session = getAdminSession();
+  return {
+    Authorization: `Bearer ${session?.token ?? ''}`,
+  };
+}
 
 function createInitialMockData(studentId: string): OnboardingProgressData {
   return {
@@ -429,12 +460,74 @@ export const onboardingApi = {
     };
   },
 
+  async loginAdmin(email: string, password: string): Promise<AdminSession> {
+    if (USE_REAL_API) {
+      const res = await fetch(`${API_BASE_URL}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      if (!res.ok) {
+        const err = (await res.json()) as ApiError;
+        throw err;
+      }
+      const data = (await res.json()) as AdminSession;
+      if (data.user.role !== 'ADMIN' && data.user.role !== 'ADVISOR') {
+        throw {
+          status: 403,
+          code: 'FORBIDDEN',
+          message: 'Only Admin or Advisor accounts can access the review portal.',
+        } as unknown as ApiError;
+      }
+      localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(data));
+      return data;
+    }
+
+    await delay(150);
+    const normalized = email.trim().toLowerCase();
+    if (
+      normalized === 'admin@university.edu' &&
+      password === 'Admin@2026!'
+    ) {
+      const session: AdminSession = {
+        token: 'demo-admin-token',
+        user: {
+          id: 'ADM-001',
+          name: 'Registrar Admin',
+          email: 'admin@university.edu',
+          role: 'ADMIN',
+        },
+      };
+      localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(session));
+      return session;
+    }
+    if (
+      normalized === 'komal.gupta@university.edu' &&
+      password === 'Advisor@2026!'
+    ) {
+      const session: AdminSession = {
+        token: 'demo-advisor-token',
+        user: {
+          id: 'ADV-001',
+          name: 'Prof. Komal Gupta',
+          email: 'komal.gupta@university.edu',
+          role: 'ADVISOR',
+        },
+      };
+      localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(session));
+      return session;
+    }
+    throw {
+      status: 401,
+      code: 'TOKEN_EXPIRED',
+      message: 'Invalid email or password.',
+    } as ApiError;
+  },
+
   async listReviewDocuments(): Promise<AdminDocumentItem[]> {
     if (USE_REAL_API) {
       const res = await fetch(`${API_BASE_URL}/admin/onboarding/documents`, {
-        headers: {
-          Authorization: 'Bearer demo-advisor-token',
-        },
+        headers: getAdminAuthHeaders(),
       });
       if (!res.ok) {
         const err = (await res.json()) as ApiError;
@@ -484,7 +577,7 @@ export const onboardingApi = {
         {
           method: 'PATCH',
           headers: {
-            Authorization: 'Bearer demo-advisor-token',
+            ...getAdminAuthHeaders(),
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({ decision, rejectionReason }),
@@ -534,9 +627,7 @@ export const onboardingApi = {
 
   async fetchDocumentBlobUrl(downloadUrl: string): Promise<string> {
     const res = await fetch(downloadUrl, {
-      headers: {
-        Authorization: 'Bearer demo-advisor-token',
-      },
+      headers: getAdminAuthHeaders(),
     });
     if (!res.ok) {
       const err = (await res.json()) as ApiError;
